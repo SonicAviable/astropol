@@ -1,0 +1,11 @@
+{
+    "name": "NavalCommand.Editor",
+    "rootNamespace": "NavalCommand.EditorTools",
+    "references": [
+        "NavalCommand"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

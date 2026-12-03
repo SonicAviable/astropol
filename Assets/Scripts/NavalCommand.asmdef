@@ -1,0 +1,10 @@
+{
+    "name": "NavalCommand",
+    "rootNamespace": "NavalCommand",
+    "references": [
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}
