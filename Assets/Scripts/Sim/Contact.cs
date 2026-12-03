@@ -21,7 +21,7 @@ namespace NavalCommand.Sim
 
         public GeoPoint Position;
         public double ErrorM, CourseDeg, SpeedMps, AltM;
-        public bool RadarTrack, DomainKnown, Classified, Identified, Lost;
+        public bool RadarTrack, DomainKnown, Classified, ClassKnown, Identified, Lost;
         public Relation Relation = Relation.Unknown;
         public double FirstSeen, LastSeen, LastRadar, TrackStart;
         public string ClassGuess;

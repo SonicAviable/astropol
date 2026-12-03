@@ -5,7 +5,11 @@ using UnityEngine;
 
 namespace NavalCommand.Scenario
 {
-    /// <summary>Учебный сценарий «Северный рубеж»: КУГ синих против ракетоносцев и корабельной группы красных.</summary>
+    /// <summary>
+    /// «Северный рубеж» — гипотетический учебный сценарий в Норвежском море.
+    /// Корабельная группа НАТО против ударной группы Северного флота и морской ракетоносной авиации.
+    /// Сторону игрок выбирает на брифинге.
+    /// </summary>
     public static class DemoScenario
     {
         public static SimWorld Create()
@@ -14,85 +18,87 @@ namespace NavalCommand.Scenario
             {
                 Name = "Северный рубеж",
                 Briefing =
-                    "<b>Обстановка.</b> Корабельная группа синих — эсминец ПВО «Адмирал Северов» и фрегаты «Стойкий» и «Резвый» — " +
-                    "выдвигается в Норвежское море. Разведка докладывает о выходе в море отряда противника с ракетным крейсером " +
-                    "и о подготовке группы ракетоносцев под прикрытием истребителей.\n\n" +
-                    "<b>Задача.</b> Сохранить корабли группы и сорвать удар противника.\n\n" +
-                    "<b>Силы.</b> Самолёт ДРЛО «Дозор-1» в зоне дежурства, пара истребителей «Беркут» на рубеже патрулирования.\n\n" +
-                    "<b>Указания.</b> Огонь ОГРАНИЧЕН — только по опознанным целям противника (F — сменить режим). " +
-                    "РЛС демаскируют носитель для средств радиоразведки (R — радиомолчание). " +
-                    "Ракетоносцы стреляют с дальности больше дальности ваших ЗУР — перехватывайте их истребителями до рубежа пуска."
+                    "<b>Гипотетический сценарий.</b> Норвежское море, полярная ночь, 05:30 UTC.\n\n" +
+                    "<b>НАТО.</b> Корабельная группа — эсминец ВМС США USS Roosevelt (DDG-80) и фрегаты ВМС Норвегии " +
+                    "Fridtjof Nansen (F310) и Thor Heyerdahl (F314) — выдвигается на северо-восток. Воздушное прикрытие: " +
+                    "самолёт ДРЛО E-3A и пара F-35A с авиабазы Эвенес. Задача: сохранить группу и сорвать удар.\n\n" +
+                    "<b>Россия.</b> Ударная группа Северного флота — ТАРКР «Пётр Великий» и БПК «Североморск» — и четыре Ту-22М3 " +
+                    "с ракетами Х-22 под прикрытием Су-33. Задача: уничтожить корабельную группу противника.\n\n" +
+                    "<b>Особенности.</b> Низколетящие ракеты появляются из-за радиогоризонта в 30–40 км от корабля. " +
+                    "Включённые РЛС засекаются средствами радиоразведки на дальностях больше собственной дальности РЛС. " +
+                    "F-35A почти не виден для РЛС Су-33 — используйте это."
             };
 
-            var blue = w.AddSide("Синие", new Color(0.45f, 0.78f, 1f), player: true);
-            var red = w.AddSide("Красные", new Color(1f, 0.38f, 0.33f));
-            blue.SetRelation(red, Relation.Hostile);
-            red.SetRelation(blue, Relation.Hostile);
-            blue.Wcs = WeaponControl.Tight;
-            red.Wcs = WeaponControl.Free;
+            var nato = w.AddSide("НАТО", new Color(0.45f, 0.78f, 1f));
+            var rus = w.AddSide("Россия", new Color(1f, 0.38f, 0.33f));
+            nato.SetRelation(rus, Relation.Hostile);
+            rus.SetRelation(nato, Relation.Hostile);
+            w.SetPlayer(nato);
 
-            // --- Синие ---
-            var sag = new GeoPoint(69.6, 7.5);
+            // ---------------- НАТО ----------------
+            var group = new GeoPoint(69.6, 7.5);
             var goal = new GeoPoint(71.2, 13.0);
-            var airfield = new GeoPoint(67.27, 14.36);
-            Ship(w, blue, UnitDatabase.AawDestroyer, "Адмирал Северов", sag, goal);
-            Ship(w, blue, UnitDatabase.Frigate, "Стойкий", Geo.Destination(sag, 20, 12000), Geo.Destination(goal, 20, 12000));
-            Ship(w, blue, UnitDatabase.Frigate, "Резвый", Geo.Destination(sag, 110, 12000), Geo.Destination(goal, 110, 12000));
+            var evenes = new GeoPoint(68.49, 16.68);
+            var orland = new GeoPoint(63.70, 9.60);
 
-            var aewStation = Geo.Destination(sag, 60, 110000);
-            Air(w, blue, UnitDatabase.Aew, "Дозор-1", Geo.Destination(sag, 40, 50000), airfield,
-                Geo.Destination(aewStation, 0, 45000), Geo.Destination(aewStation, 180, 45000));
+            Ship(w, nato, UnitDatabase.BurkeIIA, "USS Roosevelt (DDG-80)", group, goal);
+            Ship(w, nato, UnitDatabase.Nansen, "KNM Fridtjof Nansen (F310)", Geo.Destination(group, 20, 12000), Geo.Destination(goal, 20, 12000));
+            Ship(w, nato, UnitDatabase.Nansen, "KNM Thor Heyerdahl (F314)", Geo.Destination(group, 110, 12000), Geo.Destination(goal, 110, 12000));
 
-            var cap = Geo.Destination(sag, 65, 230000);
-            Air(w, blue, UnitDatabase.Fighter, "Беркут-1", Geo.Destination(cap, 270, 30000), airfield,
+            var aew = Geo.Destination(group, 60, 110000);
+            Air(w, nato, UnitDatabase.E3, "E-3A «MAGIC 71»", Geo.Destination(group, 40, 50000), orland,
+                Geo.Destination(aew, 0, 45000), Geo.Destination(aew, 180, 45000));
+
+            var cap = Geo.Destination(group, 65, 230000);
+            Air(w, nato, UnitDatabase.F35A, "F-35A «VIKING 11»", Geo.Destination(cap, 270, 30000), evenes,
                 Geo.Destination(cap, 0, 35000), Geo.Destination(cap, 180, 35000));
-            Air(w, blue, UnitDatabase.Fighter, "Беркут-2", Geo.Destination(cap, 90, 30000), airfield,
+            Air(w, nato, UnitDatabase.F35A, "F-35A «VIKING 12»", Geo.Destination(cap, 90, 30000), evenes,
                 Geo.Destination(cap, 180, 35000), Geo.Destination(cap, 0, 35000));
 
-            // --- Красные ---
-            var redAirfield = new GeoPoint(69.1, 33.4);
+            // ---------------- Россия ----------------
+            var olenya = new GeoPoint(68.15, 33.46);
+            var severomorsk3 = new GeoPoint(69.02, 33.42);
             var strikeStart = new GeoPoint(72.7, 27.5);
             var ingress = new GeoPoint(71.9, 19.0);
             var egress = new GeoPoint(70.8, 11.5);
             for (int i = 0; i < 4; i++)
             {
                 var start = Geo.Destination(strikeStart, 90 + 180 * (i % 2), 9000 * (i / 2 + 1));
-                var b = Air(w, red, UnitDatabase.Bomber, $"Кондор-1{i + 1}", start, redAirfield, ingress, egress);
-                b.LoopWaypoints = false;
+                Air(w, rus, UnitDatabase.Tu22M3, $"Ту-22М3 борт {31 + i}", start, olenya, ingress, egress).LoopWaypoints = false;
             }
             for (int i = 0; i < 2; i++)
             {
                 var start = Geo.Destination(strikeStart, 255, 40000 + 12000 * i);
-                var e = Air(w, red, UnitDatabase.EscortFighter, $"Стриж-2{i + 1}", start, redAirfield, ingress, egress);
-                e.LoopWaypoints = false;
+                Air(w, rus, UnitDatabase.Su33, $"Су-33 борт {77 + i}", start, severomorsk3, ingress, egress).LoopWaypoints = false;
             }
 
-            var rsag = new GeoPoint(73.4, 21.0);
-            var rgoal = new GeoPoint(72.2, 13.5);
-            Ship(w, red, UnitDatabase.MissileCruiser, "Вал", rsag, rgoal);
-            Ship(w, red, UnitDatabase.Destroyer, "Буря", Geo.Destination(rsag, 230, 10000), Geo.Destination(rgoal, 230, 10000));
+            var sag = new GeoPoint(73.4, 21.0);
+            var sagGoal = new GeoPoint(72.2, 13.5);
+            Ship(w, rus, UnitDatabase.Kirov, "ТАРКР «Пётр Великий» (099)", sag, sagGoal);
+            Ship(w, rus, UnitDatabase.Udaloy, "БПК «Североморск» (619)", Geo.Destination(sag, 230, 10000), Geo.Destination(sagGoal, 230, 10000));
 
-            w.EndCheck = world => Evaluate(world, blue, red);
+            w.EndCheck = world => Evaluate(world, nato, rus);
             return w;
         }
 
-        static string Evaluate(SimWorld w, Side blue, Side red)
+        static string Evaluate(SimWorld w, Side nato, Side rus)
         {
-            int blueShips = 0, redShips = 0, redStrike = 0;
+            int natoShips = 0, rusShips = 0, rusStrike = 0;
             foreach (var u in w.Units)
             {
                 if (!u.IsAlive) continue;
-                if (u.Side == blue && u.Domain == Domain.Surface) blueShips++;
-                if (u.Side == red && u.Domain == Domain.Surface) redShips++;
-                if (u.Side == red && u.Class == UnitDatabase.Bomber && !u.Rtb) redStrike++;
+                if (u.Domain == Domain.Surface) { if (u.Side == nato) natoShips++; else if (u.Side == rus) rusShips++; }
+                if (u.Side == rus && u.Class == UnitDatabase.Tu22M3 && !u.Rtb) rusStrike++;
             }
-            if (blueShips == 0) return "ПОРАЖЕНИЕ. Корабельная группа уничтожена.";
-            if (redShips == 0 && redStrike == 0) return "ПОБЕДА. Ударные силы противника уничтожены, группа сохранила боеспособность.";
-            if (w.Time >= 6 * 3600)
-                return blue.Score >= red.Score
-                    ? "Время вышло. Тактический успех: группа удержала район."
-                    : "Время вышло. Тактическая неудача: потери выше, чем у противника.";
-            return null;
+
+            Side winner = null;
+            string why = null;
+            if (natoShips == 0) { winner = rus; why = "Корабельная группа НАТО уничтожена."; }
+            else if (rusShips == 0 && rusStrike == 0) { winner = nato; why = "Ударные силы Северного флота уничтожены."; }
+            else if (w.Time >= 6 * 3600) { winner = nato.Score >= rus.Score ? nato : rus; why = "Истекло время сценария, итог — по счёту."; }
+            if (winner == null) return null;
+
+            return winner == w.Player ? $"ПОБЕДА. {why}" : $"ПОРАЖЕНИЕ. {why}";
         }
 
         static Unit Ship(SimWorld w, Side side, UnitClass cls, string name, GeoPoint at, GeoPoint dest)

@@ -37,7 +37,7 @@ namespace NavalCommand.Sim
                 if (!t.IsAlive || t.Side == obs.Side || !t.Class.Detectable) continue;
                 if ((s.Targets & t.Domain.Mask()) == 0) continue;
                 double d = Geo.Distance(obs.Position, t.Position);
-                double range = Math.Min(s.RangeM * Math.Pow(Math.Max(t.Class.Rcs, 0.01), 0.25), s.RangeM * 1.5);
+                double range = Math.Min(s.RangeM * Math.Pow(Math.Max(t.Class.Rcs, 0.0001), 0.25), s.Instrumented); // R ∝ ЭПР^¼
                 if (d > range || d > Geo.RadarHorizonM(h, t.AltM)) continue;
                 if (w.Rng.NextDouble() > 0.92) continue;
                 RadarDetect(w, obs, t, d);
@@ -72,6 +72,12 @@ namespace NavalCommand.Sim
                 if (t.Domain != Domain.Missile)
                     w.Notify(side, Severity.Contact, $"Классифицирован: {c.DisplayName} — {c.Relation.Ru()}.");
             }
+            if (c.Classified && !c.ClassKnown && t.Domain != Domain.Missile && w.Time - c.TrackStart >= ClassifyTime(t.Domain) * 3)
+            {
+                c.ClassKnown = true; // опознан класс (сигнатура, ИК/оптика, разведданные)
+                c.ClassGuess = t.Class.ShortName;
+                w.Notify(side, Severity.Contact, $"Опознан: {c.DisplayName}.");
+            }
 
             string where = $"пеленг {Geo.Bearing(obs.Position, t.Position):000}°, {Measure.Distance(d)} от «{obs.Name}»";
             if (t.Domain == Domain.Missile)
@@ -96,7 +102,7 @@ namespace NavalCommand.Sim
                 if (!t.IsAlive || t.Side == obs.Side || !t.IsEmitting) continue;
                 var radar = t.PrimaryRadar;
                 double d = Geo.Distance(obs.Position, t.Position);
-                if (d > s.RangeM || d > radar.RangeM * 1.6 || d > Geo.RadarHorizonM(h, t.AltM + radar.MastHeightM)) continue;
+                if (d > s.RangeM || d > radar.Instrumented * 1.3 || d > Geo.RadarHorizonM(h, t.AltM + radar.MastHeightM)) continue;
                 EsmDetect(w, obs, t, radar, d);
             }
         }

@@ -31,6 +31,21 @@ namespace NavalCommand.Sim
         /// <summary>Условие окончания: вернуть текст итога или null.</summary>
         public Func<SimWorld, string> EndCheck;
 
+        /// <summary>Подрыв боевой части: место, попадание, носитель (ракета), цель.</summary>
+        public event Action<GeoPoint, bool, Unit, Unit> Detonation;
+        internal void RaiseDetonation(GeoPoint at, bool hit, Unit weapon, Unit target) => Detonation?.Invoke(at, hit, weapon, target);
+
+        /// <summary>Выбор стороны игрока: ей — режим «огонь ограничен», остальным — ИИ со свободным огнём.</summary>
+        public void SetPlayer(Side player)
+        {
+            Player = player;
+            foreach (var s in Sides)
+            {
+                s.IsPlayer = s == player;
+                s.Wcs = s.IsPlayer ? WeaponControl.Tight : WeaponControl.Free;
+            }
+        }
+
         public Side AddSide(string name, Color color, bool player = false)
         {
             var s = new Side(Sides.Count, name, color) { IsPlayer = player };

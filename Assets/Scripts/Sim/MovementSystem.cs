@@ -61,7 +61,7 @@ namespace NavalCommand.Sim
                 if (g != null && !g.Lost && g.Target.IsAlive)
                 {
                     m.AimPoint = g.Position; // целеуказание по линии связи
-                    m.DesiredAltM = Missile.IsAirTarget(g.Target) ? g.AltM : wd.CruiseAltM;
+                    m.DesiredAltM = Missile.IsAirTarget(g.Target) ? g.AltM : ProfileAlt(wd, Geo.Distance(m.Position, g.Position));
                 }
                 double dAim = Geo.Distance(m.Position, m.AimPoint);
                 if (dAim <= wd.SeekerRangeM) TryAcquire(w, m);
@@ -74,11 +74,15 @@ namespace NavalCommand.Sim
                 double tgo = Geo.Distance(m.Position, t.Position) / Math.Max(1, m.SpeedMps);
                 var lead = Geo.Destination(t.Position, t.HeadingDeg, t.SpeedMps * Math.Min(tgo, 30));
                 m.DesiredHeadingDeg = Geo.Bearing(m.Position, lead);
-                m.DesiredAltM = Missile.IsAirTarget(t) ? t.AltM : wd.CruiseAltM;
+                m.DesiredAltM = Missile.IsAirTarget(t) ? t.AltM : ProfileAlt(wd, Geo.Distance(m.Position, t.Position));
             }
             else if (m.Guidance != null || Geo.Distance(m.Position, m.AimPoint) > 300)
                 m.DesiredHeadingDeg = Geo.Bearing(m.Position, m.AimPoint);
         }
+
+        /// <summary>Профиль «высоко — низко»: марш на CruiseAlt, на конечном участке — снижение.</summary>
+        static double ProfileAlt(WeaponDef wd, double distToTarget) =>
+            wd.TerminalRangeM > 0 && distToTarget <= wd.TerminalRangeM ? wd.TerminalAltM : wd.CruiseAltM;
 
         /// <summary>Захват ГСН: ближайшая подходящая цель в секторе ±50°, приоритет — назначенной.</summary>
         static void TryAcquire(SimWorld w, Missile m)

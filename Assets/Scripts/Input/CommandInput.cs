@@ -58,9 +58,12 @@ namespace NavalCommand.Input
             Vector2 delta = mp - lastMouse;
             lastMouse = mp;
 
+            if (kb != null && kb.f1Key.wasPressedThisFrame) hud.ToggleHelp();
             if (hud.ModalOpen)
             {
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) hud.CloseModal();
+                if (kb != null && kb.enterKey.wasPressedThisFrame) hud.CloseModal();
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) hud.CancelModal();
+                lmbActive = rmbActive = false;
                 return;
             }
 

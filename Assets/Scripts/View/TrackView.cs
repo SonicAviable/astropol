@@ -13,7 +13,8 @@ namespace NavalCommand.View
 
         readonly GameObject root;
         readonly SpriteRenderer symbol, bracket;
-        readonly LineRenderer vector, ring;
+        readonly LineRenderer vector, ring, trail;
+        readonly System.Collections.Generic.List<Vector3> history = new();
         readonly Text label;
         Relation relation;
         Domain domain;
@@ -37,6 +38,8 @@ namespace NavalCommand.View
             vector = Lines.Create(root.transform, "Vector", 15);
             ring = Lines.Create(root.transform, "Uncertainty", 10);
             ring.loop = true;
+            trail = Lines.Create(root.transform, "Trail", 14);
+            trail.enabled = false;
             label = UiKit.Label(labelRoot, "Label", 12);
         }
 
@@ -104,6 +107,8 @@ namespace NavalCommand.View
             }
             else ring.enabled = false;
 
+            if (missile) DrawTrail(w, wpp, c);
+
             Vector3 sp = cam.WorldToScreenPoint(w);
             ScreenPos = sp;
             OnScreen = sp.x > -40 && sp.y > -40 && sp.x < Screen.width + 40 && sp.y < Screen.height + 40;
@@ -113,6 +118,23 @@ namespace NavalCommand.View
             if (labelText != text) { labelText = text; label.text = text; }
             label.rectTransform.position = new Vector3(sp.x + 18f, sp.y, 0f);
             label.color = Color.Lerp(new Color(c.r, c.g, c.b, alpha), new Color(1f, 1f, 1f, alpha), 0.35f);
+        }
+
+        /// <summary>Затухающий след ракеты.</summary>
+        void DrawTrail(Vector3 w, float wpp, Color c)
+        {
+            if (history.Count == 0 || (history[history.Count - 1] - w).sqrMagnitude > 1e-6f)
+            {
+                history.Add(w);
+                if (history.Count > 48) history.RemoveAt(0);
+            }
+            trail.enabled = history.Count > 1;
+            if (!trail.enabled) return;
+            trail.positionCount = history.Count;
+            for (int i = 0; i < history.Count; i++) trail.SetPosition(i, history[i]);
+            trail.widthMultiplier = 1.4f * wpp;
+            trail.startColor = new Color(c.r, c.g, c.b, 0f);
+            trail.endColor = new Color(c.r, c.g, c.b, 0.75f);
         }
 
         public void Destroy()

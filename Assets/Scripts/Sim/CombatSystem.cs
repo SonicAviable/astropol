@@ -50,7 +50,9 @@ namespace NavalCommand.Sim
             if (Math.Sqrt(horiz * horiz + dz * dz) > (m.SpeedMps + t.SpeedMps) * dt + 60) return;
 
             m.Removed = true;
-            if (w.Rng.NextDouble() >= m.Weapon.Pk)
+            bool hit = w.Rng.NextDouble() < m.Weapon.Pk;
+            if (!m.Weapon.IsGun || hit) w.RaiseDetonation(t.Position, hit, m, t);
+            if (!hit)
             {
                 if (!m.Weapon.IsGun && t.Domain != Domain.Missile)
                     w.Notify(m.Side, Severity.Combat, $"{m.Weapon.ShortName}: промах по {SimWorld.NameFor(m.Side, t)}.");

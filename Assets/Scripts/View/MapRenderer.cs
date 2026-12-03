@@ -12,6 +12,7 @@ namespace NavalCommand.View
         public static readonly Color Sea = new(0.03f, 0.065f, 0.105f);
         static readonly Color LandColor = new(0.1f, 0.13f, 0.15f);
         static readonly Color CoastColor = new(0.3f, 0.42f, 0.5f);
+        static readonly Color BorderColor = new(0.36f, 0.33f, 0.26f, 0.8f);
         static readonly Color GridMinor = new(0.07f, 0.14f, 0.21f);
         static readonly Color GridMajor = new(0.11f, 0.22f, 0.31f);
 
@@ -22,6 +23,7 @@ namespace NavalCommand.View
         {
             cam = camera;
             BuildLand();
+            BuildBorders();
             BuildGrid(1f, GridMinor, 1, out minorGrid);
             BuildGrid(10f, GridMajor, 1, out _);
         }
@@ -60,6 +62,23 @@ namespace NavalCommand.View
             lines.vertices = verts;
             lines.SetIndices(coast, MeshTopology.Lines, 0);
             MeshObject("Coast", lines, CoastColor, 2);
+        }
+
+        void BuildBorders()
+        {
+            var asset = Resources.Load<TextAsset>("Geo/borders50");
+            if (!asset) return;
+            using var br = new BinaryReader(new MemoryStream(asset.bytes));
+            int nv = br.ReadInt32();
+            var verts = new Vector3[nv];
+            for (int i = 0; i < nv; i++) verts[i] = new Vector3(br.ReadSingle(), br.ReadSingle(), 0f);
+            int ni = br.ReadInt32();
+            var idx = new int[ni];
+            for (int i = 0; i < ni; i++) idx[i] = br.ReadInt32();
+            var mesh = new Mesh { name = "Borders", indexFormat = IndexFormat.UInt32 };
+            mesh.vertices = verts;
+            mesh.SetIndices(idx, MeshTopology.Lines, 0);
+            MeshObject("Borders", mesh, BorderColor, 3);
         }
 
         void BuildGrid(float step, Color color, int order, out GameObject go)

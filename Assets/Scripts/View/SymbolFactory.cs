@@ -10,7 +10,7 @@ namespace NavalCommand.View
     {
         const int Size = 64;
         static readonly Dictionary<(Relation, Domain), Sprite> cache = new();
-        static Sprite bracket;
+        static Sprite bracket, ring, glow;
 
         public static Color RelationColor(Relation r) => r switch
         {
@@ -31,6 +31,20 @@ namespace NavalCommand.View
         }
 
         public static Sprite Bracket => bracket ? bracket : bracket = BuildBracket();
+        public static Sprite Ring => ring ? ring : ring = BuildRadial(r => Mathf.Clamp01(1f - Mathf.Abs(r - 0.86f) / 0.06f));
+        public static Sprite Glow => glow ? glow : glow = BuildRadial(r => r >= 1f ? 0f : Mathf.Pow(1f - r, 2.2f));
+
+        static Sprite BuildRadial(Func<float, float> alpha)
+        {
+            var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                float r = new Vector2((x + 0.5f) / Size * 2f - 1f, (y + 0.5f) / Size * 2f - 1f).magnitude;
+                px[y * Size + x] = new Color(1f, 1f, 1f, alpha(r));
+            }
+            return MakeSprite(px);
+        }
 
         static Func<Vector2, float> FrameShape(Relation r, Domain d)
         {

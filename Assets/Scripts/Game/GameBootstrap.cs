@@ -33,12 +33,14 @@ namespace NavalCommand.Game
             var selection = new SelectionState();
 
             gameObject.AddComponent<MapRenderer>().Init(cam);
+            var effects = gameObject.AddComponent<MapEffects>();
+            effects.Init(cam);
             var overlay = gameObject.AddComponent<MapOverlay>();
-            overlay.Init(World, cam, selection);
-            var hud = gameObject.AddComponent<HudController>();
-            hud.Init(World, cam, selection, overlay);
+            overlay.Init(World, cam, selection, effects);
             var camCtl = gameObject.AddComponent<MapCameraController>();
             camCtl.Init(cam);
+            var hud = gameObject.AddComponent<HudController>();
+            hud.Init(World, cam, selection, overlay, camCtl);
             gameObject.AddComponent<CommandInput>().Init(World, cam, selection, overlay, hud, camCtl);
 
             foreach (var u in World.Units)

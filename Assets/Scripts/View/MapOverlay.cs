@@ -14,6 +14,8 @@ namespace NavalCommand.View
         SimWorld world;
         Camera cam;
         SelectionState selection;
+        MapEffects effects;
+        GridLabels grid;
         Transform tracks, overlays;
         readonly Dictionary<object, TrackView> views = new();
         readonly List<object> unused = new();
@@ -25,11 +27,13 @@ namespace NavalCommand.View
         public RectTransform LabelRoot { get; private set; }
         public IEnumerable<TrackView> Views => views.Values;
 
-        public void Init(SimWorld w, Camera c, SelectionState s)
+        public void Init(SimWorld w, Camera c, SelectionState s, MapEffects fx)
         {
             world = w;
             cam = c;
             selection = s;
+            effects = fx;
+            world.Detonation += OnDetonation;
             tracks = new GameObject("Tracks").transform;
             tracks.SetParent(transform, false);
             overlays = new GameObject("Overlays").transform;
@@ -40,6 +44,20 @@ namespace NavalCommand.View
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 0;
             LabelRoot = (RectTransform)canvasGo.transform;
+            grid = new GridLabels(LabelRoot);
+        }
+
+        void OnDestroy()
+        {
+            if (world != null) world.Detonation -= OnDetonation;
+        }
+
+        /// <summary>Подрыв показываем, только если игрок мог его наблюдать.</summary>
+        void OnDetonation(GeoPoint at, bool hit, Unit weapon, Unit target)
+        {
+            var p = world.Player;
+            if (ObserverMode || weapon.Side == p || target.Side == p || p.Contacts.ContainsKey(target))
+                effects.Blast(MapProjection.ToWorld(at), hit);
         }
 
         /// <summary>Ближайшая к точке экрана отметка в радиусе radiusPx.</summary>
@@ -69,7 +87,7 @@ namespace NavalCommand.View
                 if (!u.IsAlive || !u.Class.Detectable) continue;
                 bool own = u.Side == player;
                 if (!own && !ObserverMode) continue;
-                var v = View(u);
+                var v = View(u, out _);
                 v.Unit = u;
                 v.Contact = null;
                 v.Place(cam, wpp, u.Position, player.RelationTo(u.Side), u.Domain, u.HeadingDeg, u.SpeedMps, 0,
@@ -80,7 +98,9 @@ namespace NavalCommand.View
                 foreach (var c in player.Contacts.Values)
                 {
                     if (!c.Target.Class.Detectable) continue;
-                    var v = View(c);
+                    var v = View(c, out bool created);
+                    if (created && c.Domain != Domain.Missile)
+                        effects.Ping(MapProjection.ToWorld(c.Position), SymbolFactory.RelationColor(c.ShownRelation));
                     v.Unit = null;
                     v.Contact = c;
                     v.Place(cam, wpp, c.Position, c.ShownRelation, c.DomainKnown ? c.Domain : Domain.Surface, c.CourseDeg,
@@ -92,11 +112,13 @@ namespace NavalCommand.View
             foreach (var k in unused) { views[k].Destroy(); views.Remove(k); }
 
             DrawSelection(wpp);
+            grid.Draw(cam);
         }
 
-        TrackView View(object key)
+        TrackView View(object key, out bool created)
         {
-            if (!views.TryGetValue(key, out var v)) views[key] = v = new TrackView(tracks, LabelRoot);
+            created = !views.TryGetValue(key, out var v);
+            if (created) views[key] = v = new TrackView(tracks, LabelRoot);
             return v;
         }
 
